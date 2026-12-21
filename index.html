@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Crypto — крипто-биржа</title>
+<meta name="claude:search" content="Учебная игра-симулятор крипто-биржи. Нужно создать аккаунт с именем и паролем из 12 слов, затем войти и «покупать» и «продавать» Bitcoin, Ethereum, XRP, Solana и Dogecoin за игровые 100 000 $. Цены близки к реальным и слегка колеблются. Тёмный и светлый вид.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6fa;--card:#fff;--tx:#141a26;--mut:#6b7587;--bd:#e1e6ef;--acc:#2f6bff;--up:#12a35b;--dn:#e0443e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d121c;--card:#161d2b;--tx:#e8edf7;--mut:#8b96ab;--bd:#263045;--acc:#5b8dff;--up:#2fd37f;--dn:#ff6b64}}
+:root[data-theme="dark"]{--bg:#0d121c;--card:#161d2b;--tx:#e8edf7;--mut:#8b96ab;--bd:#263045;--acc:#5b8dff;--up:#2fd37f;--dn:#ff6b64}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px}
+h1{font-size:22px;margin:0 0 4px}
+p.s{color:var(--mut);margin:0 0 14px;font-size:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px}
+button{border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;background:var(--acc)}
+button.b{background:var(--up)}button.r{background:var(--dn)}button.g{background:transparent;color:var(--mut);border:1px solid var(--bd)}
+.full{width:100%;margin-top:16px}
+.err{color:var(--dn);font-size:14px;min-height:20px;margin-top:10px}
+.ok{color:var(--up);font-size:14px;margin-top:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat small{color:var(--mut);display:block;font-size:12px}.stat b{font-size:20px}
+.coin{margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:center}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.nm{font-weight:700}.pr{font-size:18px;font-weight:700}.hd{color:var(--mut);font-size:13px;margin-top:6px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input{flex:1;min-width:110px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.hide{display:none}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.mod.hide{display:none}.mod .card{width:100%;max-width:520px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="reg" class="card hide">
+<h1>🪙 CryptoGame</h1>
+<p class="s">Шаг 1. Создай аккаунт. Придумай имя и пароль из 12 слов (через пробел).</p>
+<label>Имя</label><input id="rn" maxlength="24" autocomplete="off">
+<label>Придумай пароль (12 слов через пробел)</label><input id="rp" type="text" placeholder="слово1 слово2 ... слово12" autocomplete="off">
+<div class="err" id="re"></div>
+<button class="full" id="rb">Создать аккаунт</button>
+<button class="full g" id="r2l">У меня уже есть аккаунт</button>
+</div>
+
+<div id="log" class="card hide">
+<h1>🔐 Вход</h1>
+<p class="s" id="lmsg">Шаг 2. Введи имя и пароль, который ты придумал.</p>
+<label>Имя</label><input id="ln" maxlength="24" autocomplete="off">
+<label>Пароль</label><input id="lp" type="password" placeholder="12 слов через пробел" autocomplete="off">
+<div class="err" id="le"></div>
+<button class="full" id="lb">Войти</button>
+<button class="full g" id="l2r">Создать новый аккаунт</button>
+</div>
+
+<div id="ex" class="hide">
+<div class="top"><div><h1>📈 Биржа</h1><span class="s" id="who" style="font-size:14px;color:var(--mut)"></span></div><button class="g" id="out">Выйти</button></div>
+<div class="stats">
+<div class="card stat"><small>Баланс</small><b id="bal"></b></div>
+<div class="card stat"><small>Всего (баланс + крипта)</small><b id="tot"></b></div>
+</div>
+<div id="coins"></div>
+<p class="s" style="font-size:12px">Нажми на монету, чтобы увидеть график. Игровая биржа: деньги ненастоящие. Стартовые цены взяты с реального рынка на 21.12.2026 и дальше слегка меняются сами.</p>
+</div>
+
+</div>
+<div id="mod" class="mod hide"><div class="card"><div class="top"><h1 id="ct"></h1><button class="g" id="cx">✕</button></div><div id="chart"></div></div></div>
+<script>
+var COINS=[
+{id:'BTC',n:'Bitcoin',p:45030,c:'#f7931a'},
+{id:'ETH',n:'Ethereum',p:1492.15,c:'#627eea'},
+{id:'XRP',n:'XRP',p:0.7582,c:'#2a9fd6'},
+{id:'SOL',n:'Solana',p:57.80,c:'#14c78a'},
+{id:'DOGE',n:'Dogecoin',p:0.0479,c:'#c2a633'}];
+var open=COINS.map(function(c){return c.p});
+var hist=COINS.map(function(c){var a=[c.p],p=c.p;for(var i=0;i<60;i++){p/=1+(Math.random()-0.5)*0.006;a.unshift(p)}return a});
+var chartId=null;
+var mem={};
+function sget(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}
+function sset(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}
+function users(){try{return JSON.parse(sget('cg_users')||'{}')}catch(e){return{}}}
+function save(u){sset('cg_users',JSON.stringify(u))}
+function $(i){return document.getElementById(i)}
+function show(id){['reg','log','ex'].forEach(function(x){$(x).classList.toggle('hide',x!==id)})}
+async function hash(s){
+  try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cg:'+s));
+    return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+  catch(e){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'x'+h}
+}
+function money(v){return '$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pf(p){return '$'+p.toLocaleString('en-US',{minimumFractionDigits:p<1?4:2,maximumFractionDigits:p<1?5:2})}
+
+var cur=null;
+function norm(s){return s.trim().replace(/\s+/g,' ')}
+function wc(s){return s?s.split(' ').length:0}
+
+$('rb').onclick=async function(){
+  var n=$('rn').value.trim(),p=norm($('rp').value),u=users();
+  if(!n){$('re').textContent='Введи имя.';return}
+  if(wc(p)!==12){$('re').textContent='Пароль должен состоять ровно из 12 слов (сейчас '+wc(p)+').';return}
+  if(u[n.toLowerCase()]){$('re').textContent='Такое имя уже занято.';return}
+  u[n.toLowerCase()]={name:n,h:await hash(n.toLowerCase()+p),bal:100000,hold:{}};
+  save(u);$('re').textContent='';
+  $('ln').value=n;$('lp').value='';$('rp').value='';
+  $('lmsg').textContent='Аккаунт создан! Теперь введи пароль, который ты придумал.';
+  show('log');
+};
+$('lb').onclick=async function(){
+  var n=$('ln').value.trim().toLowerCase(),p=norm($('lp').value),u=users();
+  if(!u[n]||u[n].h!==await hash(n+p)){$('le').textContent='Неверное имя или пароль.';return}
+  $('le').textContent='';cur=n;$('lp').value='';enter();
+};
+$('r2l').onclick=function(){$('lmsg').textContent='Введи имя и пароль.';show('log')};
+$('l2r').onclick=function(){show('reg')};
+$('out').onclick=function(){cur=null;closeChart();show('log')};
+['lp','rp'].forEach(function(i){$(i).addEventListener('keydown',function(e){if(e.key==='Enter')$(i==='lp'?'lb':'rb').click()})});
+
+function enter(){
+  var h='';
+  COINS.forEach(function(c){
+    h+='<div class="card coin"><div class="ch" data-c="'+c.id+'" style="cursor:pointer"><div><span class="dot" style="background:'+c.c+'"></span><span class="nm">'+c.n+'</span> 📊 <span style="color:var(--mut)">'+c.id+'</span></div>'
+     +'<div style="text-align:right"><div class="pr" id="p_'+c.id+'"></div><div id="d_'+c.id+'" style="font-size:12px"></div></div></div>'
+     +'<div class="hd" id="h_'+c.id+'"></div>'
+     +'<div class="row"><input id="a_'+c.id+'" type="number" min="0" step="any" inputmode="decimal" placeholder="Сколько '+c.id+'? (напр. 1)">'
+     +'<button class="b" data-b="'+c.id+'">Купить</button><button class="r" data-s="'+c.id+'">Продать</button><button class="g" data-x="'+c.id+'">Продать всё</button></div>'
+     +'<div class="err" id="m_'+c.id+'" style="min-height:0"></div></div>';
+  });
+  $('coins').innerHTML=h;
+  $('coins').onclick=function(e){
+    var t=e.target,hd=t.closest('.ch');if(hd){openChart(hd.dataset.c);return}var id=t.dataset.b||t.dataset.s||t.dataset.x;if(!id)return;
+    trade(id,t.dataset.b?'b':t.dataset.s?'s':'x');
+  };
+  $('who').textContent='Игрок: '+users()[cur].name;
+  show('ex');paint();
+}
+function trade(id,mode){
+  var u=users(),a=u[cur],i=COINS.findIndex(function(c){return c.id===id}),pr=COINS[i].p;
+  var hold=a.hold[id]||0,msg=$('m_'+id),inp=$('a_'+id),qty=parseFloat(inp.value),usd=qty*pr;
+  msg.className='err';
+  if(mode==='x'){
+    if(hold<=0){msg.textContent='У тебя нет '+id+'.';return}
+    a.bal+=hold*pr;a.hold[id]=0;msg.className='ok';msg.textContent='Продано всё за '+money(hold*pr);
+  }else{
+    if(!(usd>0)){msg.textContent='Введи количество больше нуля.';return}
+    if(mode==='b'){
+      if(usd>a.bal+1e-9){msg.textContent='Не хватает денег. Нужно '+money(usd)+', баланс: '+money(a.bal);return}
+      a.cost=a.cost||{};a.cost[id]=((a.cost[id]||0)*hold+usd)/(hold+qty);a.bal-=usd;a.hold[id]=hold+qty;msg.className='ok';msg.textContent='Куплено '+qty+' '+id+' за '+money(usd);
+    }else{
+      if(usd>hold*pr+1e-9){msg.textContent='У тебя только '+hold.toFixed(6)+' '+id;return}
+      a.bal+=usd;a.hold[id]=Math.max(0,hold-usd/pr);msg.className='ok';msg.textContent='Продано '+qty+' '+id+' за '+money(usd);
+    }
+  }
+  inp.value='';save(u);paint();
+}
+function paint(){
+  if(!cur)return;
+  var a=users()[cur];if(!a)return;var tot=a.bal;
+  COINS.forEach(function(c,i){
+    var q=a.hold[c.id]||0;tot+=q*c.p;
+    var ch=(c.p/open[i]-1)*100;
+    $('p_'+c.id).textContent=pf(c.p);
+    var d=$('d_'+c.id);d.textContent=(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%';d.className=ch>=0?'up':'dn';
+    $('h_'+c.id).textContent='У тебя: '+q.toFixed(c.p>1000?6:4)+' '+c.id+' ≈ '+money(q*c.p);
+  });
+  $('bal').textContent=money(a.bal);$('tot').textContent=money(tot);
+}
+setInterval(function(){
+  COINS.forEach(function(c,i){c.p*=1+(Math.random()-0.5)*0.003;hist[i].push(c.p);if(hist[i].length>120)hist[i].shift()});
+  drawChart();
+  paint();
+},3000);
+
+function openChart(id){chartId=id;$('mod').classList.remove('hide');drawChart()}
+function closeChart(){chartId=null;$('mod').classList.add('hide')}
+$('cx').onclick=closeChart;
+$('mod').onclick=function(e){if(e.target===this)closeChart()};
+function drawChart(){
+  if(!chartId||!cur)return;
+  var i=COINS.findIndex(function(c){return c.id===chartId}),c=COINS[i],h=hist[i];
+  var a=users()[cur]||{hold:{}},q=a.hold[c.id]||0,cb=(a.cost||{})[c.id];
+  var mn=Math.min.apply(null,h),mx=Math.max.apply(null,h);
+  if(q>0&&cb){mn=Math.min(mn,cb);mx=Math.max(mx,cb)}
+  var W=480,H=220,pad=6,rg=(mx-mn)||1;
+  function X(k){return pad+k*(W-2*pad)/(h.length-1)}
+  function Y(v){return H-pad-(v-mn)/rg*(H-2*pad)}
+  var pts=h.map(function(v,k){return X(k).toFixed(1)+','+Y(v).toFixed(1)}).join(' ');
+  var col=h[h.length-1]>=h[0]?'var(--up)':'var(--dn)';
+  var line=(q>0&&cb)?'<line x1="0" x2="'+W+'" y1="'+Y(cb).toFixed(1)+'" y2="'+Y(cb).toFixed(1)+'" stroke="var(--mut)" stroke-dasharray="5 5"/>':'';
+  var ch=(h[h.length-1]/h[0]-1)*100,info;
+  if(q>0&&cb){var pl=q*(c.p-cb);info='Ты купил по '+pf(cb)+' (пунктир). '+(pl>=0?'Прибыль: ':'Убыток: ')+'<b class="'+(pl>=0?'up':'dn')+'">'+money(Math.abs(pl))+'</b>'}
+  else if(q>0){info='У тебя '+q.toFixed(4)+' '+c.id+'.'}
+  else{info='Ты пока не купил '+c.id+'.'}
+  $('ct').textContent=c.n+' ('+c.id+')';
+  $('chart').innerHTML='<div class="pr">'+pf(c.p)+' <span class="'+(ch>=0?'up':'dn')+'" style="font-size:14px">'+(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%</span></div>'
+   +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;margin-top:8px;background:var(--bg);border-radius:10px">'+line+'<polyline fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" points="'+pts+'"/></svg>'
+   +'<div class="hd">'+info+'</div><div class="hd" style="font-size:12px">График обновляется каждые 3 секунды. Это игровая симуляция, не реальная история цен.</div>';
+}
+show('reg');
+</script>
+</body>
+</html>
