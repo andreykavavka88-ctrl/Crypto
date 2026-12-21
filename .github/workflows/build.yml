@@ -1,4 +1,3 @@
-
 name: Build CryptoGame APK
 
 on:
@@ -6,6 +5,7 @@ on:
   push:
     paths:
       - 'CryptoGame-Android-project.zip'
+      - 'index.html'
       - '.github/workflows/build.yml'
 
 jobs:
@@ -30,8 +30,18 @@ jobs:
       - name: Extract project
         run: |
           unzip -q CryptoGame-Android-project.zip -d project
-          PROJECT_DIR=$(dirname "$(find project -name settings.gradle -print -quit)")
+          SETTINGS_FILE=$(find project \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "Could not find settings.gradle"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Align Java and Kotlin
+        run: |
+          find "$PROJECT_DIR" -name build.gradle -type f -exec sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g; s/JavaVersion.VERSION_1_7/JavaVersion.VERSION_17/g' {} +
+          find "$PROJECT_DIR" -name build.gradle.kts -type f -exec sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g; s/JavaVersion.VERSION_1_7/JavaVersion.VERSION_17/g' {} +
 
       - name: Build APK
         run: |
