@@ -1,3 +1,4 @@
+
 name: Build CryptoGame APK
 
 on:
@@ -21,29 +22,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-- name: Set up Android SDK
-  uses: android-actions/setup-android@v4
-  with:
-    accept-android-sdk-licenses: true
-    log-accepted-android-sdk-licenses: false  
-
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
 
       - name: Extract project
         run: |
           unzip -q CryptoGame-Android-project.zip -d project
           PROJECT_DIR=$(dirname "$(find project -name settings.gradle -print -quit)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Compile
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CryptoGame-APK
           path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
