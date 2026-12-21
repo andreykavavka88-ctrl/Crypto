@@ -65,4 +65,3 @@ jobs:
           name: CryptoGame-APK
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-concurrency: 
